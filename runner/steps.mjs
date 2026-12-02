@@ -78,7 +78,7 @@ const tail = (s, n = 400) => String(s || '').slice(-n);
 export function scriptFailure(name, run) {
   const out = `${run.stderr || ''}\n${run.stdout || ''}`;
   const lib = out.match(/Cannot find (?:package|module) '([^']+)'/);
-  const first = out.split(/\r?\n/).map((l) => l.trim()).find((l) => /^(\w*Error\b|Error:|Traceback|error:)/.test(l));
+  const first = out.split(/\r?\n/).map((l) => l.trim()).find((l) => /^(\w*Error\b|Error:|Traceback|error:)/.test(l) && !l.startsWith('Error.captureStackTrace'));
   const plain = lib ? `${name} couldn't start: missing code library ${lib[1]}` : `${name} failed: ${(first || tail(out, 240).trim()).slice(0, 300)}`;
   const todo = lib ? 'reinstall it (npm install in the project that needs it), then press Resume' : 'resume the run; tell Claude if it fails again';
   return { plain, todo, details: out.split(/\r?\n/).filter((l) => l.trim()).slice(-80) };

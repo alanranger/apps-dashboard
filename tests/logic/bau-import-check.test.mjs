@@ -53,4 +53,7 @@ test('a failed script: one plain line naming the missing library in full, the wh
   assert.ok(f.details.some((l) => l.includes("Cannot find package 'playwright'")));
   const other = scriptFailure('Event index generator', { code: 1, stderr: 'TypeError: x is not a function\n    at y', stdout: '' });
   assert.equal(other.plain, 'Event index generator failed: TypeError: x is not a function');
+  const stack = 'node:internal/deps/undici/undici:16416\n      Error.captureStackTrace(err);\nTypeError: fetch failed\n';
+  const landed = scriptFailure('Landing pages generator', { code: 1, stderr: stack, stdout: '' });
+  assert.equal(landed.plain, 'Landing pages generator failed: TypeError: fetch failed');
 });
