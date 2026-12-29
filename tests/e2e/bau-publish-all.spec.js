@@ -169,3 +169,36 @@ test('a stopped Publish all does not leave the next stage publishing', async ({ 
   await expect(page.getByTestId('pa-alive')).toHaveCount(0);
   await page.screenshot({ path: path.join(EVIDENCE, '7-publish-all-stopped-consistent.png') });
 });
+
+test('closing a finished Publish all does not pop back on the next poll', async ({ page }) => {
+  await page.addInitScript((s) => {
+    sessionStorage.setItem('mc_session_token', s.token);
+    sessionStorage.setItem('mc_session_role', s.role);
+    sessionStorage.setItem('bau_publish_all', JSON.stringify({
+      queue: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], skip: [], index: 8,
+      results: 'ABCDEFGH'.split('').map((id) => ({ id, status: 'succeeded' })),
+      finished: true, checkAllId: '87370661-finished'
+    }));
+  }, session);
+  await page.route('**/api/update-all**', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 200, json: { ok: true } });
+      return;
+    }
+    const real = await (await route.fetch()).json();
+    await route.fulfill({
+      json: {
+        ...real,
+        run: { id: 'run-h-ok', status: 'succeeded', mode: 'live', stages: ['H'] },
+        live: { ...(real.live || {}), can_publish: true },
+        publish_all: publishAllPlan(checkAll(allOk))
+      }
+    });
+  });
+  await page.route((u) => u.pathname === '/bau-workflow.html', (r) => r.fulfill({ path: 'bau-workflow.html', contentType: 'text/html' }));
+  await page.goto(`${mcBaseUrl()}/bau-workflow.html`);
+  await expect(page.getByTestId('pa-summary')).toContainText('Publish all finished');
+  await page.getByTestId('pa-close-x').click();
+  await expect(page.getByTestId('publish-all-progress')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('bau_publish_all'))).toBeNull();
+});

@@ -846,6 +846,15 @@
       wrap.setAttribute('data-tip', why);
     }
 
+    /** Close means stay closed — the 5s poll must not pop the same finished window back up. */
+    function dismissPaProgress() {
+      const st = paState();
+      if (st?.finished || st?.halted || !st) setPaState(null);
+      else setPaState({ ...st, dismissed: true });
+      const modal = $('paModal');
+      if (modal) modal.hidden = true;
+    }
+
     /** One Publish-all progress window for the whole queue (matches BauProgress style). */
     function ensurePaModal() {
       let el = $('paModal');
@@ -856,6 +865,7 @@
       el.hidden = true;
       el.setAttribute('data-testid', 'publish-all-progress');
       el.innerHTML = '<div class="modal pg-modal" id="paBody" role="dialog" aria-modal="true" aria-label="Publish all progress"></div>';
+      el.addEventListener('click', (e) => { if (e.target === el) dismissPaProgress(); });
       document.body.appendChild(el);
       return el;
     }
@@ -892,6 +902,7 @@
       const st = paState();
       const modal = ensurePaModal();
       if (!st?.queue?.length && !st?.finished) { modal.hidden = true; return; }
+      if (st.dismissed) { modal.hidden = true; return; }
       modal.hidden = false;
       const allIds = [...(st.queue || []), ...(st.skip || []).map((s) => s.id)].filter((v, i, a) => a.indexOf(v) === i).sort();
       const ids = 'ABCDEFGH'.split('').filter((id) => (st.queue || []).includes(id) || (st.skip || []).some((s) => s.id === id));
@@ -931,8 +942,8 @@
         <div class="pg-overall" data-testid="pa-overall">Overall: ${esc(eta)} · ${pct}%</div>
         <div class="pg-bar" data-testid="pa-bar" data-pct="${pct}"><div style="width:${pct}%"></div><span>${pct}%</span></div>
         ${alive}<ul class="pg-stages" data-testid="pa-stages">${rows}</ul>${summary}`;
-      if ($('paClose')) $('paClose').onclick = () => { modal.hidden = true; };
-      if ($('paDoneClose')) $('paDoneClose').onclick = () => { setPaState(null); modal.hidden = true; refresh(); };
+      if ($('paClose')) $('paClose').onclick = dismissPaProgress;
+      if ($('paDoneClose')) $('paDoneClose').onclick = dismissPaProgress;
       if ($('paStopWin')) $('paStopWin').onclick = () => {
         setPaState({ ...st, finished: true, halted: fail, auditSkipped: 'Full audit ① not started (stopped early).' });
         renderPaProgress(run);
@@ -1181,6 +1192,7 @@
 
     async function finishPublishAll(st, auditNote) {
       const google = await tellGoogleAbout((st.results || []).map((r) => ({ commit: r.commit })));
+      googleTold = current?.id || 'pa-done';
       const next = { ...st, finished: true, google, auditStarted: !!auditNote?.started, auditSkipped: auditNote?.skipped || null };
       setPaState(next);
       $('actionMsg').textContent = `Publish all finished: ${(st.results || []).map((r) => r.id).join(', ')} published. ${google.text || ''}`;
