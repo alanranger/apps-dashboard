@@ -19,6 +19,7 @@ const { STAGES, planStage, stageHistory, liveDoneHistory, sortStages } = require
 const { liveState, livePlan, undoRequest } = require('./_bau-live');
 const { stepEstimates, stageTypical, runnerState, latestAudit } = require('./_bau-progress');
 const { latestCheckAll, publishAllPlan, stageCheckStale, ownPublishShas, STALE_TIP } = require('../runner/publish-all-plan.cjs');
+const { mergeChoiceProducts } = require('../runner/review-choice-products.cjs');
 
 const ACTIVE = 'status=in.(requested,running)';
 const SITE = /^https:\/\/www\.alanranger\.com\/[a-z0-9\-/]+$/;
@@ -76,10 +77,18 @@ async function reviewChoices(run) {
   return keys.length ? sb(`bau_review_choices?review_key=in.(${keys.join(',')})`) : [];
 }
 
+/** Booking Sheet services are merged here so the picker updates without re-running reviews. */
+function stepsWithServiceChoices(steps) {
+  return (steps || []).map((s) => {
+    if (s.step_id !== 'reviews' || !s.counts || !Array.isArray(s.counts.products_for_choice)) return s;
+    return { ...s, counts: { ...s.counts, products_for_choice: mergeChoiceProducts(s.counts.products_for_choice) } };
+  });
+}
+
 async function latestRun(id, session) {
   const q = id && id !== 'latest' ? `update_all_runs?id=eq.${encodeURIComponent(id)}` : 'update_all_runs?order=requested_at.desc&limit=1';
   const run = (await sb(q))[0] || null;
-  const steps = run ? await sb(`update_all_steps?run_id=eq.${run.id}&order=ord.asc`) : [];
+  const steps = stepsWithServiceChoices(run ? await sb(`update_all_steps?run_id=eq.${run.id}&order=ord.asc`) : []);
   const [stages, estimates, runner, audit, runs, heads] = await Promise.all([
     stagesInfo(), stepEstimates(run), runnerState(), latestAudit(), recentRuns(), repoHeads()]);
   const checkAll = latestCheckAll(runs);

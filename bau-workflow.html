@@ -736,7 +736,7 @@
         <div>Suggested: <strong data-testid="held-suggested">${esc(productName(n.suggested))}</strong>${alts ? ` · or ${alts}` : ''}</div>
         <div class="held-actions">
           ${tipWrap('Attaches this review to the suggested product. Saved, and applied on the next run.', `<button class="small" data-testid="held-accept" data-held-act="accept" ${dis || (n.suggested ? '' : 'disabled')}>Accept suggestion</button>`)}
-          <span class="pick"><input list="heldProducts" placeholder="Choose another product…" data-testid="held-search" ${dis}>${tipWrap('Attaches this review to the product picked in the box. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-choose" data-held-act="choose" ${dis}>Use this product</button>`)}</span>
+          <span class="pick"><input list="heldProducts" placeholder="Choose a product or service…" data-testid="held-search" ${dis}>${tipWrap('Attaches this review to the product or service picked in the box. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-choose" data-held-act="choose" ${dis}>Use this product</button>`)}</span>
           ${tipWrap('Counts this review for the business as a whole, not a product. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-business" data-held-act="business" ${dis}>Business-level</button>`)}
           <span class="pick"><input placeholder="Reason to exclude" data-testid="held-reason" ${dis}>${tipWrap('Leaves this review out, with the reason typed in the box. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-exclude" data-held-act="exclude" ${dis}>Exclude</button>`)}</span>
         </div>

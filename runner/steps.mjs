@@ -17,6 +17,7 @@ import { liveIngestSteps } from './ingest-live.mjs';
 import { checkPages, knownPageUrls, loadFingerprints, planSummary } from './content-check.mjs';
 import { EMPTY_COMPARE, parseCompare, emptyPosts, emptyPostNotes, feedsNote, goneCountText } from './blog-gone.mjs';
 import { landingReviewNotes } from './landing-reviews.mjs';
+import { mergeChoiceProducts } from './review-choice-products.cjs';
 import { refreshPreflight } from './monday-refresh.mjs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -491,10 +492,11 @@ async function applyReviewChoices(ctx, sb) {
   return applyChoices({ choices, googleRows, overridesFile: path.join(proc, '15-review-attribution-overrides.csv'), aliasFile: path.join(proc, '16-review-reviewer-aliases.csv') });
 }
 
-/** Live products Alan can pick from (raw-01, visible), for the "Choose another product" list. */
+/** Live products Alan can pick from: visible Squarespace Commerce plus Booking Sheet service pages. */
 function productsForChoice(sb) {
   const rows = readCsvObjects(path.join(sb.shared, 'csv', 'raw-01-products-sqsp-export.csv')).rows.filter((r) => r.Title && r['Product URL'] && r.Visible !== 'No');
-  return [...new Map(rows.map((r) => [r['Product URL'], { slug: r['Product URL'], name: r.Title.trim() }])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  const commerce = [...new Map(rows.map((r) => [r['Product URL'], { slug: r['Product URL'], name: r.Title.trim() }])).values()];
+  return mergeChoiceProducts(commerce);
 }
 
 /** One actionable Needs Alan card per held review (+ simulated ones in a dry test run). */
