@@ -495,7 +495,7 @@ async function applyReviewChoices(ctx, sb) {
 /** Live products Alan can pick from: visible Squarespace Commerce plus Booking Sheet service pages. */
 function productsForChoice(sb) {
   const rows = readCsvObjects(path.join(sb.shared, 'csv', 'raw-01-products-sqsp-export.csv')).rows.filter((r) => r.Title && r['Product URL'] && r.Visible !== 'No');
-  const commerce = [...new Map(rows.map((r) => [r['Product URL'], { slug: r['Product URL'], name: r.Title.trim() }])).values()];
+  const commerce = [...new Map(rows.map((r) => [r['Product URL'], { slug: r['Product URL'], name: r.Title.trim(), page: r['Product Page'] }])).values()];
   return mergeChoiceProducts(commerce);
 }
 

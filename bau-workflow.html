@@ -163,7 +163,8 @@
     .stars { color: var(--brand); letter-spacing: 1px; }
     .held-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
     .held-actions .pick { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-    .held-actions input { background: #0b0f14; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-width: 0; width: 220px; max-width: 100%; }
+    .held-actions input, .held-actions select { background: #0b0f14; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-width: 0; width: 220px; max-width: 100%; }
+    .held-actions select[data-testid="held-search"] { width: min(420px, 100%); }
     .suggested { font-size: 0.78rem; border: 1px solid var(--blue); color: var(--blue); border-radius: 999px; padding: 1px 8px; }
     .login { display: none; gap: 10px; align-items: center; }
     input[type=password] { background: #0b0f14; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; }
@@ -255,7 +256,6 @@
         <h2>Needs Alan</h2>
         <ul id="needsList"></ul>
         <ul class="needs-08 needs-held" id="needsHeld"></ul>
-        <datalist id="heldProducts"></datalist>
         <ul class="needs-08" id="needs08"></ul>
         <p class="muted needs-note" id="needsNote" data-testid="needs-note">When something does (held reviews, new pages, a paused stage), it shows here with the button to act on it.</p>
       </div>
@@ -736,7 +736,7 @@
         <div>Suggested: <strong data-testid="held-suggested">${esc(productName(n.suggested))}</strong>${alts ? ` · or ${alts}` : ''}</div>
         <div class="held-actions">
           ${tipWrap('Attaches this review to the suggested product. Saved, and applied on the next run.', `<button class="small" data-testid="held-accept" data-held-act="accept" ${dis || (n.suggested ? '' : 'disabled')}>Accept suggestion</button>`)}
-          <span class="pick"><input list="heldProducts" placeholder="Choose a product or service…" data-testid="held-search" ${dis}>${tipWrap('Attaches this review to the product or service picked in the box. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-choose" data-held-act="choose" ${dis}>Use this product</button>`)}</span>
+          <span class="pick">${productSelect(dis)}${tipWrap('Attaches this review to the product or service picked in the box. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-choose" data-held-act="choose" ${dis}>Use this product</button>`)}</span>
           ${tipWrap('Counts this review for the business as a whole, not a product. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-business" data-held-act="business" ${dis}>Business-level</button>`)}
           <span class="pick"><input placeholder="Reason to exclude" data-testid="held-reason" ${dis}>${tipWrap('Leaves this review out, with the reason typed in the box. Saved, and applied on the next run.', `<button class="small secondary" data-testid="held-exclude" data-held-act="exclude" ${dis}>Exclude</button>`)}</span>
         </div>
@@ -748,8 +748,7 @@
       if (act === 'accept') return { choice: 'product', product_slug: suggested };
       if (act === 'business') return { choice: 'business_level' };
       if (act === 'choose') {
-        const typed = li.querySelector('[data-testid="held-search"]').value.trim();
-        const slug = [...productNames].find(([s, name]) => name === typed || s === typed)?.[0];
+        const slug = li.querySelector('[data-testid="held-search"]').value.trim();
         return slug ? { choice: 'product', product_slug: slug } : { error: 'Pick a product from the list' };
       }
       const reason = li.querySelector('[data-testid="held-reason"]').value.trim();
@@ -769,15 +768,32 @@
       });
     }
 
+    const PICKER_GROUPS = ['Commercial & hire', 'Courses', 'Private 1-2-1', 'Workshops', 'Prints', 'Shop', 'Other'];
+    let productSelectHtml = '';
+    function groupedProducts(products) {
+      const by = new Map();
+      for (const p of products) {
+        const g = p.group || 'Other';
+        if (!by.has(g)) by.set(g, []);
+        by.get(g).push(p);
+      }
+      const extra = [...by.keys()].filter((g) => !PICKER_GROUPS.includes(g));
+      return [...PICKER_GROUPS, ...extra].filter((g) => by.has(g)).map((label) => ({ label, items: by.get(label) }));
+    }
+    function productSelect(dis) {
+      return `<select data-testid="held-search" ${dis}><option value="">Choose a product or service…</option>${productSelectHtml}</select>`;
+    }
+
     function renderNeeds(run, choices, reviewChoices, steps) {
-      if (document.activeElement?.closest?.('#needsPanel input')) return;
+      if (document.activeElement?.closest?.('#needsPanel input, #needsPanel select')) return;
       const needs = run?.needs_alan || [];
       const pages = needs.filter((n) => n.kind === 'new_08_page');
       const held = needs.filter((n) => n.kind === 'held_review');
       const other = needs.filter((n) => !['new_08_page', 'held_review'].includes(n.kind));
       const products = steps.find((s) => s.step_id === 'reviews')?.counts?.products_for_choice || [];
       productNames = new Map(products.map((p) => [p.slug, p.name]));
-      $('heldProducts').innerHTML = products.map((p) => `<option value="${esc(p.name)}"></option>`).join('');
+      productSelectHtml = groupedProducts(products).map((g) =>
+        `<optgroup label="${esc(g.label)}">${g.items.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
       $('needsPanel').style.display = run ? 'block' : 'none';
       $('needsList').innerHTML = other.length || pages.length || held.length
         ? other.map((n) => `<li data-testid="needs-item" data-kind="${esc(n.kind)}">${esc(n.kind.replace(/_/g, ' '))}: ${esc(n.count)} — ${esc(n.file || '')}</li>`).join('')

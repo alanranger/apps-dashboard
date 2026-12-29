@@ -51,7 +51,7 @@ test('held reviews: first name, date, stars, text, why held, suggestion; each bu
   const other = products.find((p) => p.slug !== sim[1].suggested);
 
   await card(sim[0]).getByTestId('held-accept').click();
-  await card(sim[1]).getByTestId('held-search').fill(other.name);
+  await card(sim[1]).getByTestId('held-search').selectOption(other.slug);
   await card(sim[1]).getByTestId('held-choose').click();
   await card(sim[2]).getByTestId('held-business').click();
   await card(sim[3]).getByTestId('held-reason').fill('test: about a print');
