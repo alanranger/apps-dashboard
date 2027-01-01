@@ -906,7 +906,8 @@ function weekCapacity(days, blocks, awayDays, ruleMap, holidays, awaySpans = [])
 function attachWeekCapacity(weeks, blocks, awayDays, ruleMap, awaySpans = []) {
   const fromY = (weeks?.[0]?.days?.[0] || '').slice(0, 4);
   const toY = (weeks?.[weeks.length - 1]?.days?.[6] || fromY).slice(0, 4);
-  const holidays = bankHolidaySet(Number(fromY) || 2026, Number(toY) || 2026);
+  const fallbackY = Number(londonToday().slice(0, 4));
+  const holidays = bankHolidaySet(Number(fromY) || fallbackY, Number(toY) || Number(fromY) || fallbackY);
   return (weeks || []).map((w) => ({
     ...w,
     capacity: weekCapacity(w.days, blocks, awayDays, ruleMap, holidays, awaySpans),
