@@ -18,6 +18,20 @@
     .header p { color: var(--text-muted); max-width: 980px; margin: 0 auto 4px; }
     .header .links { margin: 0 auto 0; }
     .header a { color: var(--blue); }
+    .build-pill {
+      display: inline-block;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      margin: 8px 0 10px;
+    }
+    .build-pill code { font-family: ui-monospace, monospace; font-weight: 600; }
+    .build-pill .sep { color: var(--text-muted); margin: 0 4px; }
+    .build-pill .loaded { color: var(--success); }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
     .panel h2 { font-size: 17px; margin-bottom: 12px; color: #fff; }
     .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
@@ -212,6 +226,13 @@
   <div class="container">
     <div class="header">
       <h1>BAU Monthly</h1>
+      <div class="build-pill" id="buildPill" title="Deployed build identity">
+        <strong>Version:</strong> <code id="gitVersion">…</code>
+        <span class="sep">|</span>
+        <strong>Built:</strong> <span id="buildDate">…</span>
+        <span class="sep">|</span>
+        <span class="loaded">Loaded: <span id="loadTimeValue">…</span></span>
+      </div>
       <p data-testid="bau-summary-line">Does the full round trip in order: rebuild the CSVs from Squarespace → ingest (links events and products) → reviews → generate all schema → publish → ingest again (so the database holds the new schema) → keywords export → optional full audit ①. Check every stage with one button, then publish each stage live.</p>
       <p style="font-size:12px">The runner on Alan's PC does the work; this page shows progress from any device.</p>
       <p class="links"><a href="bau-workflow-checklist.html" data-tip="Opens the old step-by-step manual checklist this page replaced.">Old manual checklist</a> · <a href="/" data-tip="Opens Mission Control, the task tracker.">Mission Control</a></p>
@@ -1400,6 +1421,7 @@
     })();
   </script>
   <script src="bau-progress.js?v=20261115a"></script>
+  <script src="/mc/version-pill.js"></script>
   <div class="modal-bg" id="liveModal" data-testid="live-modal" hidden><div class="modal" id="liveModalBody" role="dialog" aria-modal="true"></div></div>
 </body>
 </html>
